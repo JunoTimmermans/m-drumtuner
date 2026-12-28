@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M-drumtuner</title>
+<meta name="claude:search" content="M-drumtuner: a Dutch-language drum tuner for a whole kit. You hit the drum near each lug and the page listens through the microphone, shows the pitch on a drawing of the drumhead and says which lug to tighten or loosen, with an animated drum key showing the turn. A home screen with large picture buttons opens tuning, drum kit management, a playable piano keyboard for tuning by ear, and help; options such as the target note sit below the tuner. Includes kit presets, a help button with instructions, target notes, reference tones and a frequency spectrum. Clean black look with green accents and a large drawn drumhead. Also: drum tuning app, lug tuner.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#0a0c0b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="M-drumtuner"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>@font-face{font-family:Archivo;src:url(font.woff2) format("woff2");font-weight:400 800;font-stretch:100% 125%}</style>
+<style>
+:root{color-scheme:dark;--bg:#0a0c0b;--soft:#121513;--deep:#1a1e1b;--ink:#f1f5f2;--mute:#9aa59d;--line:#303732;--green:#2ee66b;--good:#2ee66b;--low:#7fb4ff;--high:#ffa24d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:24px max(16px,calc((100vw - 1160px)/2))}
+.red{background:var(--bg)}
+h1{font-size:34px;line-height:1.05;font-weight:800;font-stretch:125%;margin:0}
+h2{font-size:24px;line-height:1.15;font-weight:800;font-stretch:115%;margin:0 0 12px}
+p{margin:0 0 12px;max-width:66ch}
+button,select,input{font:inherit;font-size:16px;color:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:8px 14px}
+button{-webkit-tap-highlight-color:transparent;cursor:pointer;font-weight:600}
+input,select{width:100%}input[type=range]{padding:0;border:0;background:none;accent-color:var(--green)}
+button,select,input{background:var(--deep)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button[aria-pressed=true]{background:#123d20;color:var(--green);border-color:var(--green)}
+button:disabled{opacity:.5;cursor:default}
+.brand{position:relative;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}#logo{display:block;width:48px;height:48px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.brand{gap:12px}#logo{flex:none}#home{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 0;border:0;background:none}.chev{width:9px;height:16px;fill:none;stroke:var(--mute);stroke-width:2.500;stroke-linecap:round;stroke-linejoin:round}
+#vH{min-height:100dvh;display:grid;align-content:center;justify-items:center;gap:36px}#vH[hidden]{display:none}#biglogo{width:min(38vw,150px)}
+.tiles{width:100%;max-width:520px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.tile{display:grid;justify-items:center;align-content:center;gap:8px;padding:20px 10px;border-radius:18px;font-size:18px;background:var(--soft)}.tile svg{width:96px;height:96px}.tile:active{border-color:var(--green)}
+.tile span{font-size:14px;font-weight:400;color:var(--mute);overflow-wrap:anywhere}
+#vP{display:grid;gap:16px;padding-top:4px}#vP[hidden]{display:none}.phead{display:grid;gap:12px}#pDrums{display:flex;overflow-x:auto;gap:8px;padding:4px;margin:0 -4px}#pDrums button{flex:none}#pDrums button span{display:block;font-size:14px;font-weight:400;color:var(--mute)}#pDrums button.on{border-color:var(--green);background:#123d20}
+#pNow{margin:0;font-size:22px;font-weight:700;min-height:1.5em}
+#keys{position:relative;height:clamp(180px,31vh,300px);display:flex;gap:3px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#keys button{padding:0;min-height:0;border:0;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;padding-bottom:10px;font-size:14px}
+#keys .w{flex:1;height:100%;border-radius:0 0 9px 9px;background:#eef2ef;color:#1a211c}#keys .b{position:absolute;top:0;height:60%;border-radius:0 0 7px 7px;background:#0a0c0b;border:2px solid #39423c;border-top:0;z-index:1}
+#keys i{width:12px;height:12px;border-radius:50%;background:#0a8a3c}#keys .b i{background:var(--green)}#keys button.on{background:var(--green);color:#04140a}#keys .on i{background:#04140a}
+.pbar{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}
+#kswitch{margin-left:auto;display:flex;align-items:center;gap:9px;border-radius:22px;padding:8px 16px;max-width:70%}#kname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#kswitch svg{flex:none;width:12px;height:8px;fill:none;stroke:var(--green);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#vK{display:grid;gap:14px;max-width:760px;margin:auto}#vK[hidden]{display:none}#vK h2{margin:0}@media(min-width:760px){#vK{padding-inline:16px}}
+#cards{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 16px 8px;margin:0 -16px;scroll-padding:16px;scrollbar-width:none}#kits{display:contents;list-style:none}#cards li,#newKit{flex:0 0 min(62%,220px);scroll-snap-align:start}#cards .row{height:100%;border-radius:14px;padding:14px}#cards .row b{font-size:18px}
+#newKit{border-style:dashed;border-radius:14px;background:none;color:var(--green);min-height:84px;flex-basis:150px}#newKit span{display:block;font-size:26px;line-height:1}
+.ktop{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:10px;align-items:end}#kMore{padding:0}#kMore svg{width:24px;height:24px;fill:currentColor;display:block;margin:auto}
+#list li{display:grid;grid-template-columns:minmax(0,1fr) 48px;border:1px solid var(--line);border-radius:12px;background:var(--deep)}#list .row{border:0;background:none;border-radius:12px}#list #edit{grid-column:1/-1;margin:0;border-top:1px solid var(--line);border-radius:0 0 12px 12px}
+.grip{border:0;background:none;padding:0;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.grip svg{width:22px;height:22px;display:block;margin:auto;stroke:var(--mute);stroke-width:2;stroke-linecap:round;pointer-events:none}
+#list.drag li{transition:transform .16s}#list.drag li.up{transition:none;position:relative;z-index:2;border-color:var(--green);box-shadow:0 10px 24px #000a;cursor:grabbing}
+#add{color:var(--green);border-style:dashed;background:none}#del,.danger{color:#ff8d85}
+#sh{width:100%;max-width:520px;margin:auto auto 0;border-radius:20px 20px 0 0;border-bottom:0;padding:20px 16px calc(16px + env(safe-area-inset-bottom,0px))}#sh h2{font-size:20px;margin:0 4px 14px}#shL{display:grid;gap:8px;margin-bottom:12px}#sh button{width:100%}
+#shL button{display:grid;grid-template-columns:minmax(0,1fr) 24px;align-items:center;text-align:left;min-height:56px;border-radius:12px}#shL small{display:block;font-size:14px;font-weight:400;color:var(--mute)}#shL svg{width:22px;height:22px;fill:none;stroke:var(--green);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}#shX{background:none;border-color:transparent;color:var(--mute)}
+@media(prefers-reduced-motion:no-preference){#sh[open]{animation:rise .2s ease-out}@keyframes rise{from{transform:translateY(40%);opacity:0}}}
+#snack{position:fixed;inset:auto 12px 16px;z-index:9;max-width:480px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 16px;border-radius:12px;background:#f1f5f2;color:#111512;box-shadow:0 8px 24px #000a}#snack[hidden]{display:none}body:has(#snack:not([hidden])) #vK{padding-bottom:100px}#snack button{background:none;border:0;color:#066b2d;flex:none}#drums{margin-top:4px!important}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:18px 44px;align-items:center;padding-top:8px}summary{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;font-size:20px;font-weight:700}summary::-webkit-details-marker{display:none}summary::after{content:"";width:9px;height:9px;margin-right:6px;border:solid var(--green);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}details[open]>summary::after{transform:rotate(-135deg)}#opt{margin-top:18px;border-top:1px solid var(--line);padding-top:6px}.opts .form,.opts p{margin:0}.opts .wide{grid-column:1/-1}
+#vK{padding-top:4px}.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}.row{width:100%;text-align:left;padding:10px 14px;display:block}.row b,.row span{display:block;overflow-wrap:anywhere}.row span{font-size:14px;font-weight:400;color:var(--mute)}
+#edit{padding:14px;margin-top:8px;border-radius:10px;background:var(--soft)}
+.main{background:var(--green);border-color:var(--green);color:#04140a;min-height:52px;font-size:18px}
+dialog{width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--line);border-radius:14px;background:var(--soft);color:var(--ink);overflow:auto;overscroll-behavior:contain}dialog::backdrop{background:#000b}
+.dtop{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;background:var(--soft);border-bottom:1px solid var(--line)}.dtop h2{margin:0}
+.dbody{padding:18px 20px 24px}.dbody h3{font-size:18px;margin:22px 0 6px}.dbody h3:first-child{margin-top:0}
+#drums{display:flex;gap:8px;overflow-x:auto;padding:4px;margin:14px -4px 10px}
+#drums button{flex:none}
+.stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 44px;align-items:center}
+#head{width:100%;max-width:560px;display:block;margin:auto;touch-action:manipulation}
+#head .lug{cursor:pointer}#head .lug:focus-visible{outline:none}#head .lug:focus-visible .ring{stroke:#fff;stroke-width:5}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.seg button{padding:8px 4px;display:grid;justify-items:center;gap:4px}.seg svg{width:76px;height:62px;max-width:100%}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.side{display:grid;gap:14px}.side p{margin:0}
+#advice{font-size:22px;line-height:1.25;font-weight:700;min-height:2.5em}
+#tone{grid-column:span 2}#todo{display:flex;align-items:center;gap:16px;min-height:64px}#turn{flex:none;width:120px;height:120px}
+#key{transform-origin:70px 70px;transform:rotate(var(--a));animation:turn 2.6s ease-in-out infinite}@keyframes turn{0%,15%{transform:rotate(0)}60%,100%{transform:rotate(var(--a))}}
+@media(prefers-reduced-motion:reduce){#key{animation:none}}
+#mic{background:var(--green);border-color:var(--green);color:#04140a;font-size:18px;min-height:56px;width:100%}
+#lev{height:8px;border-radius:4px;background:var(--deep);overflow:hidden}#lev i{display:block;height:100%;width:100%;background:var(--green);transform:scaleX(0);transform-origin:left}
+.small{font-size:14px}
+label{font-size:14px;font-weight:600;display:block}
+label>*{margin-top:4px;font-weight:400}
+[hidden]{display:none!important}#balBox,#tBalBox{grid-column:span 2}
+#spec{display:block;width:100%;height:190px}
+.head2{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;align-items:start}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;align-items:end;margin-bottom:16px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.soft{background:var(--soft)}
+.steps{display:grid;gap:12px;margin:0;padding-left:22px}
+.steps b{display:block}
+@media(max-width:680px){.stage{grid-template-columns:minmax(0,1fr)}h1{font-size:32px}.band{padding-block:18px}#advice{min-height:0}}
+</style></head><body>
+<noscript><p style="padding:20px;font-size:18px">Dit is alleen een voorbeeldweergave: knoppen en microfoon staan hier uit. Open M-drumtuner in Chrome of Safari.</p></noscript>
+<section id="vH" class="band"><svg id="biglogo" viewBox="-140 -140 280 280" aria-hidden="true"><circle r="120" fill="#121513" stroke="#3b443e" stroke-width="18"/><circle cx="0" cy="-120" r="17" fill="#2ee66b"/><circle cx="104" cy="-60" r="17" fill="#f1f5f2"/><circle cx="104" cy="60" r="17" fill="#f1f5f2"/><circle cx="0" cy="120" r="17" fill="#f1f5f2"/><circle cx="-104" cy="60" r="17" fill="#f1f5f2"/><circle cx="-104" cy="-60" r="17" fill="#f1f5f2"/><path d="M-46 44V-40L0 14L46-40V44" fill="none" stroke="#2ee66b" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/></svg><div class="tiles"><button id="goT" class="tile"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="46" fill="#0d100e" stroke="#4a554e" stroke-width="8"/><circle cx="60.0" cy="14.0" r="6.5" fill="#f1f5f2"/><circle cx="99.8" cy="37.0" r="6.5" fill="#2ee66b"/><circle cx="99.8" cy="83.0" r="6.5" fill="#f1f5f2"/><circle cx="60.0" cy="106.0" r="6.5" fill="#f1f5f2"/><circle cx="20.2" cy="83.0" r="6.5" fill="#f1f5f2"/><circle cx="20.2" cy="37.0" r="6.5" fill="#f1f5f2"/><path d="M36 60h8l6-17 9 34 8-25 5 8h12" fill="none" stroke="#2ee66b" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Stemmen</b><span id=hkit></span></button><button id="goK" class="tile"><svg viewBox="0 0 120 120" aria-hidden="true"><g stroke="#4a554e" stroke-width="3"><path d="M14 32v66M106 32v66" /><circle cx="60" cy="76" r="29" fill="#0d100e" stroke="#2ee66b" stroke-width="5"/><ellipse cx="38" cy="36" rx="18" ry="12" fill="#26302a" stroke="#f1f5f2"/><ellipse cx="82" cy="36" rx="18" ry="12" fill="#26302a" stroke="#f1f5f2"/><ellipse cx="17" cy="28" rx="15" ry="4" fill="#2ee66b" stroke="none"/><ellipse cx="103" cy="28" rx="15" ry="4" fill="#2ee66b" stroke="none"/></g><circle cx="60" cy="76" r="9" fill="#2ee66b"/></svg><b>Drumstellen</b></button><button id="goP" class="tile"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="12" y="24" width="96" height="72" rx="9" fill="#0d100e" stroke="#4a554e" stroke-width="6"/><path d="M19 32h19v57H19zM41 32h18v57H41zM82 32h19v57H82z" fill="#f1f5f2"/><path d="M62 32h17v57H62z" fill="#2ee66b"/><path d="M33 31h13v34H33zM54 31h13v34H54zM75 31h13v34H75z" fill="#0d100e"/></svg><b>Toetsen</b></button><button id="help" class="tile" aria-haspopup=dialog><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="44" fill="#0d100e" stroke="#4a554e" stroke-width="8"/><path d="M47 49a13.500 13.500 0 1 1 20 12c-5 3-7 5-7 10" fill="none" stroke="#2ee66b" stroke-width="7" stroke-linecap="round"/><circle cx="60" cy="84" r="4.800" fill="#2ee66b"/></svg><b>Help</b></button></div></section>
+<header id="top" class="red band" style="padding-bottom:16px">
+ <div class="brand"><button id="home" aria-label="Naar het beginscherm"><svg class="chev" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2L2 10l8 8"/></svg><svg id="logo" viewBox="-140 -140 280 280" aria-hidden="true"><circle r="120" fill="#121513" stroke="#3b443e" stroke-width="18"/><circle cx="0" cy="-120" r="17" fill="#2ee66b"/><circle cx="104" cy="-60" r="17" fill="#f1f5f2"/><circle cx="104" cy="60" r="17" fill="#f1f5f2"/><circle cx="0" cy="120" r="17" fill="#f1f5f2"/><circle cx="-104" cy="60" r="17" fill="#f1f5f2"/><circle cx="-104" cy="-60" r="17" fill="#f1f5f2"/><path d="M-46 44V-40L0 14L46-40V44" fill="none" stroke="#2ee66b" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/></svg></button><h1 class="sr">M-drumtuner</h1><button id="kswitch" aria-haspopup="dialog" aria-label="Wissel van drumstel"><span id="kname"></span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.500l5 5 5-5"/></svg></button></div>
+ <div id="drums" role="group" aria-label="Trommels"></div>
+ <div id="vT"><div class="stage">
+  <svg id="head" viewBox="-14 -14 548 548" role="group" aria-label="Trommelvel met stemschroeven"></svg>
+  <div class="side">
+   <div class="seg" id="modes" role="group" aria-label="Wat meet je"><button data-m="batter">Slagvel</button><button data-m="reso">Onderkant</button><button data-m="center">Hele trom</button></div>
+   <div id="todo"><svg id="turn" viewBox="0 0 140 140" aria-hidden="true" hidden></svg><p id="advice" aria-live="polite"></p></div>
+   <p id="how" class="small"></p>
+   <button id="mic">Start met luisteren</button>
+   <div id="lev" aria-hidden="true"><i></i></div>
+   <p id="status" class="small" role="status"></p>
+   <div class="two"><button id="tone">Speel doeltoon</button><button id="undo">Ongedaan maken</button><button id="clear">Wis metingen</button></div>
+  </div>
+ </div>
+ 
+ <details id="opt"><summary>Opties</summary><div class="opts">
+  <div class="form wide"><label>Doeltoon hele trom<select id="tNote"></select></label><label>Of precies in Hz<input id="tHz" type="number" min="30" max="400" step="0.1"></label><label id="tBalBox">Onderkant<select id="tBal"><option value="eq">Even hoog: lange toon</option><option value="hi">Hoger: helder en kort</option><option value="lo">Lager: diep</option></select></label></div>
+  <p id="tLug" class="small wide"></p>
+  <div><label>Gevoeligheid<input id="sens" type="range" min="1" max="10" step="1"></label></div>
+  <div id="refbox"><div class="two" role="group" aria-label="Vergelijk met"><button id="rAvg">Gelijk aan elkaar</button><button id="rTgt">Gelijk aan doel</button></div></div>
+  <div class="wide"><div class="head2"><h2>Laatste klap</h2><button id="wide"></button></div><svg id="spec" role="img" aria-label="Frequentiespectrum van de laatste klap"></svg></div>
+ </div></details></div>
+</header>
+<section id="vP" class="band" hidden>
+ <div class="phead"><div class="seg" id="pMode" role="group" aria-label="Welke toon"><button data-p="batter">Slagvel</button><button data-p="reso">Onderkant</button><button data-p="center">Hele trom</button></div>
+ <div id="pDrums" role="group" aria-label="Speel de doeltoon van een trom"></div></div>
+ <p id="pNow" role="status">Tik op een trom of toets.</p>
+ <div id="keys" role="group" aria-label="Pianotoetsen"></div>
+ <div class="pbar"><button id="octD" aria-label="Octaaf lager">Lager</button><span id="oct"></span><button id="octU" aria-label="Octaaf hoger">Hoger</button></div>
+ <div class="two" id="pSnd" role="group" aria-label="Klank"><button data-s="piano">Piano</button><button data-s="hold">Sinus</button></div>
+</section>
+<main id="vK" class="band" hidden>
+ <h2>Drumstellen</h2>
+ <div id="cards"><ul id="kits"></ul><button id="newKit"><span aria-hidden="true">+</span>Nieuw drumstel</button></div>
+ <div class="ktop"><label>Naam<input id="kName" maxlength="30"></label><button id="kMore" aria-label="Meer acties voor dit drumstel" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
+ <ul id="list" class="list"></ul>
+ <div id="edit"><div class="form">
+  <label>Naam<input id="fName" maxlength="24"></label>
+  <label>Soort<select id="fType"><option value="tom">Tom</option><option value="snare">Snare</option><option value="kick">Bassdrum</option></select></label>
+  <label>Maat (inch)<input id="fSize" type="number" min="6" max="28"></label>
+  <label>Schroeven per vel<select id="fLugs"><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option><option>12</option></select></label>
+  <label>Doeltoon hele trom<select id="fNote"></select></label>
+  <label>Of precies in Hz<input id="fHz" type="number" min="30" max="400" step="0.1"></label>
+  <label id="balBox">Onderkant<select id="fBal"><option value="eq">Even hoog: lange toon</option><option value="hi">Hoger: helder en kort</option><option value="lo">Lager: diep</option></select></label>
+ </div>
+  <p id="lugT" class="small"></p>
+  <button id="del">Trom verwijderen</button></div>
+ <button id="add">+ Trom toevoegen</button>
+ <button id="go" class="main">Stem dit drumstel</button>
+</main>
+<dialog id="sh" aria-labelledby="shT"><h2 id="shT"></h2><div id="shL"></div><button id="shX">Annuleren</button></dialog>
+<div id="snack" role="status" hidden><span></span><button>Ongedaan maken</button></div>
+<dialog id="hd" aria-labelledby="ht"><div class="dtop"><h2 id="ht">Help</h2><button id="hx">Sluiten</button></div><div class="dbody">
+ <h3>Meten</h3><p>Open Stemmen. Druk op Start met luisteren en sta de microfoon toe. Tik bij de groene schroef. Daarna gaat de app vanzelf naar de volgende. Tik op een nummer om zelf een schroef te kiezen.</p>
+ <p>Reageert de app niet op je tikken? Zet Gevoeligheid hoger bij Opties.</p>
+ <h3>Zo stem je een trom</h3><ol class="steps"><li><b>Maak het stil</b>Zet de snarenmat uit en leg andere trommels weg. Demp het vel dat je niet meet, bijvoorbeeld op een kleed.</li>
+ <li><b>Trek het vel gelijk</b>Draai alle schroeven handvast. Tik daarna zacht, zo'n 3 cm van de rand, bij elke schroef.</li>
+ <li><b>Draai kruislings</b><span id="star"></span> Draai steeds kleine stukjes en meet opnieuw.</li>
+ <li><b>Stem altijd omhoog</b>Te hoog? Draai eerst iets te laag en kom dan weer omhoog. Zo blijft de schroef beter staan.</li>
+ <li><b>Controleer de hele trom</b>Hang de trom vrij, sla in het midden en vergelijk met de doeltoon. Zit je te laag, draai dan alle schroeven evenveel aan.</li></ol>
+ <h3>De draaitekening</h3><p>De tekening toont je stemsleutel van bovenaf, als je naar het vel kijkt dat je stemt. Met de klok mee is vaster en hoger, tegen de klok in is losser en lager. De hoek is een schatting, dus meet na elke draai opnieuw.</p>
+ <h3>Slagvel, onderkant, hele trom</h3><p>In de tekeningen is het deel dat je meet groen, en de stok wijst waar je slaat. Meet eerst beide vellen bij de schroeven. Kies daarna Hele trom en sla in het midden om de toon met je doel te vergelijken.</p>
+ <h3>Doeltoon aanpassen</h3><p>Bij Stemmen staan onderaan de Opties. Daar kies je de doeltoon van de trom die je stemt, de onderkant en de gevoeligheid. De microfoon blijft ondertussen luisteren.</p>
+ <h3>Op gehoor stemmen</h3><p>Open Toetsen en tik op een trom om de doeltoon te horen, of speel zelf op het klavier. Een groene stip staat op de toets die het dichtst bij de doeltoon van een trom ligt. Kies Piano voor een korte klank of Sinus voor een zuivere, lange toon. Bij Sinus klinkt een toets zolang je hem vasthoudt. Een trom blijft klinken tot je er nog eens op tikt, zodat je beide handen vrij hebt.</p><p>Hoor je niets? Tik nog eens, zet het volume hoger en zet op een iPhone de stille stand uit. Kleine luidsprekers geven lage tonen zwak weer, vooral bij Sinus. Een koptelefoon helpt, of kies Piano.</p>
+ <h3>Terug naar het begin</h3><p>Tik linksboven op het logo.</p>
+ <h3>Drumstellen beheren</h3><p>Tik op een kaart om een drumstel te kiezen, of op Nieuw drumstel om er een te maken. Met de drie puntjes kopieer of verwijder je het gekozen drumstel. Tik op een trom om die aan te passen en sleep aan de streepjes om de volgorde te wijzigen. Op de andere schermen wissel je van drumstel via de naam rechtsboven.</p>
+ <h3>Gelijk aan elkaar of aan doel</h3><p>Je vindt deze keuze bij Opties. Gelijk aan elkaar vergelijkt elke schroef met de andere schroeven. Gelijk aan doel vergelijkt met de richttoon van de trom.</p>
+ <h3>Laatste klap</h3><p>De grafiek bij Opties toont de tonen in je laatste klap. Pakt de app een boventoon? Tik dan op de juiste piek.</p>
+ <h3>Goed om te weten</h3><p>De doeltonen zijn richtwaarden. De toon bij de schroef hangt af van je vellen en ketel, dus gelijke schroeven zijn belangrijker dan het exacte getal. Telefoonmicrofoons horen een bassdrum onder ongeveer 60 Hz vaak slecht.</p>
+ <p style="margin:0">Je geluid blijft op dit apparaat en wordt niet bewaard.</p></div></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),N=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const hz=m=>440*2**((m-69)/12),midi=f=>69+12*Math.log2(f/440),note=f=>{const m=Math.round(midi(f));return N[m%12]+(Math.floor(m/12)-1)};
+const nl=(x,d=1)=>x.toFixed(d).replace('.',',');
+const D=(name,type,size,lugs,m)=>({name,type,size,lugs,f:+hz(m).toFixed(1),bal:'eq',batter:[],reso:[],center:null});
+const P={fusion:()=>[D('Snare','snare',14,10,55),D('Tom 10"','tom',10,6,50),D('Tom 12"','tom',12,6,47),D('Floortom 14"','tom',14,8,43),D('Bassdrum','kick',22,8,31)],
+rock:()=>[D('Snare','snare',14,10,54),D('Tom 12"','tom',12,6,45),D('Floortom 16"','tom',16,8,38),D('Bassdrum','kick',22,10,30)],
+jazz:()=>[D('Snare','snare',14,8,57),D('Tom 12"','tom',12,6,50),D('Floortom 14"','tom',14,8,45),D('Bassdrum','kick',18,8,36)]};
+const STAR={4:[1,3,2,4],5:[1,3,5,2,4],6:[1,4,6,3,2,5],8:[1,5,3,7,2,6,4,8],10:[1,6,3,8,5,10,2,7,4,9],12:[1,7,4,10,2,8,5,11,3,9,6,12]};
+let S={kits:[{name:'Mijn drumstel',drums:P.fusion()}],k:0,d:1,mode:'batter',lug:4,ref:'avg',sens:6,wide:false};
+Object.assign(S.kits[0].drums[1],{demo:true,batter:[236,233.5,221,235,248]});
+const kit=()=>S.kits[S.k].drums;
+// Oude opslag (één drumstel) omzetten
+const load=d=>{if(d?.kit&&!d.kits){const{kit,demo,...x}=d;if(demo&&kit[1])kit[1].demo=true;d={...x,kits:[{name:'Mijn drumstel',drums:kit}],k:0}}if(!d?.kits?.length)return;S=d;S.k=Math.min(S.k|0,S.kits.length-1);S.d=Math.min(S.d|0,kit().length-1)};
+const KEY='drumstemmer1';let last=null,hist=[];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}self.claude?.hot?.snapshot?.(()=>S)};
+const push=()=>{hist.push(JSON.stringify(S));if(hist.length>40)hist.shift()};
+const drum=()=>kit()[S.d];
+const ratio=(d,m)=>m==='center'?1:d.type==='snare'?(m==='batter'?1.5:2):({eq:[1.6,1.6],hi:[1.5,1.75],lo:[1.75,1.5]})[d.bal][m==='batter'?0:1];
+const target=()=>drum().f*ratio(drum(),S.mode);
+const vals=()=>S.mode==='center'?[]:drum()[S.mode].filter(x=>x>0);
+const ref=()=>{const v=vals().sort((a,b)=>a-b);if(S.mode==='center'||S.ref==='tgt'||v.length<2)return target();const h=v.length>>1;return v.length%2?v[h]:(v[h-1]+v[h])/2};
+const state=(f,r)=>{const p=(f/r-1)*100;return Math.abs(p)<=1.5?'good':p<0?'low':'high'};
+const band=()=>{const t=target();return S.wide?[35,600]:S.mode==='center'?[Math.max(30,t*.6),t*1.55]:[Math.max(35,t*.68),t*1.5]};
+
+// Boog met pijlpunt; hoeken in graden vanaf boven, met de klok mee
+const arc=(x,y,R,a,b,c,w)=>{const P=(d,q=R)=>[x+q*Math.sin(d*Math.PI/180),y-q*Math.cos(d*Math.PI/180)].map(v=>v.toFixed(1)).join(' '),k=b>a?1:-1,h=w*2.1,e=b+k*h*1.5/R*57.3;
+ return`<path d="M${P(a)}A${R} ${R} 0 ${Math.abs(b-a)>180?1:0} ${k>0?1:0} ${P(b)}" fill="none" stroke="${c}" stroke-width="${w}"/><path d="M${P(b,R-h)}L${P(e)}L${P(b,R+h)}Z" fill="${c}"/>`};
+let shown='';
+function turn(dir,big){ // dir 1 = vaster (met de klok mee), -1 = losser, 0 = niets
+ const id=dir+'|'+big;if(id===shown)return;shown=id;const el=$('turn');el.toggleAttribute('hidden',!dir);if(!dir)return;
+ const a=dir*(big?45:18),c=dir>0?'var(--low)':'var(--high)',A=Math.abs(a)*Math.PI/180,x=70+dir*50*Math.sin(A),y=70-50*Math.cos(A);
+ const key='<rect x="63" y="22" width="14" height="96" rx="7"/>';
+ el.innerHTML=`<circle cx="70" cy="70" r="50" fill="var(--deep)" stroke="var(--line)" stroke-width="2"/><path d="M70 70V20A50 50 0 0 ${dir>0?1:0} ${x} ${y}Z" fill="${c}" opacity=".3"/><g fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="4 4">${key}</g>${arc(70,70,60,0,a,c,5)}<g id="key" style="--a:${a}deg"><g fill="var(--ink)">${key}</g><circle cx="70" cy="30" r="4.5" fill="${c}"/><circle cx="70" cy="70" r="17" fill="var(--ink)"/><rect x="62" y="62" width="16" height="16" rx="2" fill="var(--bg)"/></g>`}
+
+// Tekening per keuze: het deel dat je meet is groen, de stok wijst waar je slaat
+const pic=k=>{const G='#2ee66b',hi=k==='center',flip=k==='reso',st=hi?G:'#8d9991';
+ const drum=`<path d="M14 26v26c0 5 12 9 26 9s26-4 26-9V26" fill="${hi?'#17592c':'#1f2622'}" stroke="${st}" stroke-width="2.5"/>${[23,40,57].map((x,i)=>`<path d="M${x} ${i===1?41:39}v${i===1?11:10}" stroke="${st}" stroke-width="2.5" stroke-linecap="round"/>`).join('')}<ellipse cx="40" cy="26" rx="26" ry="9" fill="${G}" stroke="#f1f5f2" stroke-width="2.500"/>`;
+ const x=hi?40:57,y=hi?26:25,stick=`<path d="M${x} ${y}L${x+17} ${y-20}" stroke="#0a0c0b" stroke-width="8" stroke-linecap="round"/><path d="M${x} ${y}L${x+17} ${y-20}" stroke="#f1f5f2" stroke-width="3.500" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="4" fill="#f1f5f2" stroke="#0a0c0b" stroke-width="1.500"/>`;
+ return`<svg viewBox="4 0 76 66" aria-hidden="true"><g${flip?' transform="matrix(1 0 0 -1 0 66)"':''}>${drum}${stick}</g></svg>`};
+document.querySelectorAll('#modes button,#pMode button').forEach(b=>b.insertAdjacentHTML('afterbegin',pic(b.dataset.m||b.dataset.p)));
+
+function draw(){
+ const d=drum(),m=S.mode,lugm=m!=='center',r=ref(),cur=lugm?d[m][S.lug]:d.center,n=d.lugs;
+ $('drums').innerHTML=kit().map((_,i)=>`<button data-i="${i}" aria-pressed="${i===S.d}"></button>`).join('');
+ kit().forEach((d,i)=>$('drums').children[i].textContent=d.name);
+ document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+ const C={good:'var(--good)',low:'var(--low)',high:'var(--high)'};
+ let s=`<circle cx="260" cy="260" r="215" fill="var(--soft)" stroke="#3b443e" stroke-width="14"/><circle cx="260" cy="260" r="186" fill="none" stroke="var(--line)" stroke-width="1.5"/>`;
+ for(let i=0;i<n;i++){const a=(i/n)*2*Math.PI-Math.PI/2,c=Math.cos(a),q=Math.sin(a),x=260+c*230,y=260+q*230,f=lugm&&d[m][i],on=lugm&&i===S.lug;
+  const st=f?state(f,r):'';
+  s+=`<g ${lugm?`class="lug" data-l="${i}" tabindex="0" role="button" aria-label="Schroef ${i+1}${f?', '+nl(f)+' hertz':', nog niet gemeten'}"`:''}><circle class="ring" cx="${x}" cy="${y}" r="25" fill="${on?'var(--green)':'var(--deep)'}" stroke="${on?'var(--green)':'#5d6961'}" stroke-width="${on?3:1.5}"/><text x="${x}" y="${y+7}" text-anchor="middle" font-size="20" font-weight="700" fill="${on?'#04140a':'var(--ink)'}">${i+1}</text>`;
+  if(st==='low')s+=arc(x,y,34,-60,60,C.low,4);if(st==='high')s+=arc(x,y,34,60,-60,C.high,4);
+  if(lugm){const X=260+c*157,Y=260+q*157;s+=`<circle cx="${X}" cy="${Y}" r="${n>8?36:40}" fill="${on?'#2ee66b1f':'transparent'}"/><text x="${X}" y="${Y+(f?0:7)}" text-anchor="middle" font-size="${n>8?19:22}" font-weight="700" fill="${f?C[st]:'var(--mute)'}">${f?nl(f,0):'–'}</text>`;
+   if(f)s+=`<text x="${X}" y="${Y+19}" text-anchor="middle" font-size="16" font-weight="600" fill="${C[st]}">${st==='good'?'goed':st==='low'?'vaster':'losser'}</text>`}
+  s+='</g>'}
+ const big=cur?nl(cur):'–',cc=cur?C[state(cur,r)]:'var(--mute)';
+ s+=`<text x="260" y="${lugm?232:200}" text-anchor="middle" font-size="19" fill="var(--mute)">${lugm?'Schroef '+(S.lug+1):'Midden'}</text><text x="260" y="${lugm?282:270}" text-anchor="middle" font-size="${lugm?50:76}" font-weight="800" fill="${cc}">${big}</text><text x="260" y="${lugm?312:310}" text-anchor="middle" font-size="19" fill="var(--mute)">${cur?'Hz, '+note(cur):'Hz'}</text>`;
+ const foc=document.activeElement?.dataset?.l;$('head').innerHTML=s;if(foc!=null)$('head').querySelector(`[data-l="${foc}"]`)?.focus();
+ // advies
+ let t,dir=0,much=false;const w=lugm&&S.ref==='avg'&&vals().length>1?'de andere':'het doel';
+ if(lugm){const v=d[m],full=vals().length===n;let wi=-1,wp=1.5;for(let i=0;i<n;i++)if(v[i]){const p=Math.abs(v[i]/r-1)*100;if(p>wp){wp=p;wi=i}}
+  if(!vals().length)t=`Tik zacht bij schroef ${S.lug+1}.`;
+  else if(wi>=0){const lo=v[wi]<r;dir=lo?1:-1;much=wp>5;t=`Schroef ${wi+1} is ${nl(Math.abs(v[wi]-r))} Hz te ${lo?'laag':'hoog'}. Draai ${wp>5?'ongeveer ⅛ slag':'een klein tikje'} ${lo?'vaster':'losser'} en meet opnieuw.`}
+  else t=full?`Dit vel is gelijk gestemd rond ${nl(r)} Hz.`:`Tot nu toe gelijk. Tik bij schroef ${S.lug+1}.`;
+ }else if(!cur)t='Sla één keer in het midden.';
+ else{const st=state(cur,r),c=Math.round(1200*Math.log2(cur/r));if(st!=='good'){dir=c<0?1:-1;much=Math.abs(c)>85}t=st==='good'?`Goed: deze trom zit op ${note(r)}.`:`${Math.abs(c)} cent te ${c<0?'laag':'hoog'}. Draai alle schroeven ${much?'ongeveer ⅛ slag':'een klein tikje'} ${c<0?'vaster':'losser'} en meet opnieuw.`}
+ turn(dir,much);
+ $('advice').textContent=t;
+ $('how').textContent=(d.demo&&m==='batter'?'Voorbeeldmetingen. ':'')+(lugm?`Vergeleken met ${w}: ${nl(r)} Hz`:`Doel: ${note(r)}, ${nl(r)} Hz`);
+ $('refbox').hidden=!lugm;$('rAvg').setAttribute('aria-pressed',S.ref==='avg');$('rTgt').setAttribute('aria-pressed',S.ref==='tgt');
+ $('undo').disabled=!hist.length;$('sens').value=S.sens;
+ $('wide').textContent=S.wide?'Zoek alleen rond het doel':'Zoek in alle tonen';
+ manage();piano();$('kname').textContent=$('hkit').textContent=S.kits[S.k].name;
+ if(document.activeElement!==$('fName'))$('fName').value=d.name;$('fType').value=d.type;if(document.activeElement!==$('fSize'))$('fSize').value=d.size;$('fLugs').value=d.lugs;if(document.activeElement!==$('fHz'))$('fHz').value=d.f;$('tHz').value=document.activeElement===$('tHz')?$('tHz').value:d.f;for(const x of 'ft'){$(x+'Note').value=Math.round(midi(d.f));$(x+'Bal').value=d.bal}$('balBox').hidden=$('tBalBox').hidden=d.type==='snare';
+ $('lugT').textContent=$('tLug').textContent=`Richttoon bij de schroeven: slagvel ${nl(d.f*ratio(d,'batter'),0)} Hz, onderkant ${nl(d.f*ratio(d,'reso'),0)} Hz.`;
+ $('star').textContent=`Volgorde voor ${n} schroeven: ${STAR[n].join(', ')}.`;
+ spec();
+}
+// Beheerscherm: rijen blijven staan, alleen de tekst wijzigt, zodat focus en tikken niet verloren gaan
+let open=-1;
+const GR='<button class="grip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></button>';
+function rows(el,n,fill){while(el.children.length>n)el.lastChild.remove();while(el.children.length<n){const li=document.createElement('li');li.innerHTML='<button class="row"><b></b><span></span></button>'+(el.id==='list'?GR:'');el.append(li)}
+ [...el.children].forEach((li,i)=>{const b=li.firstChild,[t,u,on]=fill(i);b.children[0].textContent=t;b.children[1].textContent=u;for(const k in on)b.setAttribute(k,on[k]);if(b.nextSibling?.className==='grip')b.nextSibling.setAttribute('aria-label',`Versleep ${t}, of gebruik pijl omhoog en omlaag`)})}
+const sum=x=>`${x.drums.length} ${x.drums.length===1?'trom':'trommels'}: ${x.drums.map(d=>d.size).join(', ')} inch`;let seenK='';
+function manage(){const k=S.kits[S.k],ds=k.drums,ed=$('edit');
+ if(ed.parentNode.parentNode===$('list')&&(open<0||$('list').children[open]!==ed.parentNode))$('list').after(ed);
+ rows($('kits'),S.kits.length,i=>{const x=S.kits[i];return[x.name,sum(x),{'aria-pressed':i===S.k}]});
+ rows($('list'),ds.length,i=>{const d=ds[i];return[d.name,`${d.size} inch, ${d.lugs} schroeven, doel ${note(d.f)}`,{'aria-expanded':i===open}]});
+ ed.hidden=open<0;if(open>=0&&ed.parentNode!==$('list').children[open])$('list').children[open].append(ed);
+ if(document.activeElement!==$('kName'))$('kName').value=k.name;
+ $('del').disabled=ds.length<2;
+ const sk=S.k+'/'+S.kits.length+$('vK').hidden;if(sk!==seenK){seenK=sk;const c=$('cards'),li=$('kits').children[S.k];if(!$('vK').hidden)c.scrollTo({left:li.offsetLeft-c.offsetLeft-16})}}
+function spec(){
+ const el=$('spec'),W=el.clientWidth||600,H=190,[a,b]=band(),lo=30,hi=600,X=f=>16+(W-32)*Math.log(f/lo)/Math.log(hi/lo),y0=158;
+ let s=`<rect x="${X(Math.max(a,lo))}" y="0" width="${X(Math.min(b,hi))-X(Math.max(a,lo))}" height="${y0}" fill="var(--soft)"/>`;
+ for(const f of W<500?[30,60,120,250,600]:[30,50,100,200,400,600])s+=`<text x="${X(f)}" y="180" font-size="13" text-anchor="${f===30?'start':f===600?'end':'middle'}" fill="var(--mute)">${f}${f===600?' Hz':''}</text>`;
+ s+=`<path d="M16 ${y0}H${W-16}" stroke="var(--line)"/>`;const t=target();if(t<hi)s+=`<path d="M${X(t)} 0V${y0}" stroke="var(--green)" stroke-width="2" stroke-dasharray="4 4"/><text x="${X(t)+(X(t)>W-90?-6:6)}" y="13" text-anchor="${X(t)>W-90?'end':'start'}" font-size="13" fill="var(--ink)">doel</text>`;
+ if(last){const mx=Math.max(...last.mag),Y=v=>y0-Math.sqrt(v/mx)*118;
+  s+='<path fill="none" stroke="var(--ink)" stroke-width="2" d="'+last.mag.map((v,i)=>(i?'L':'M')+X(last.f0+i*last.df).toFixed(1)+' '+Y(v).toFixed(1)).join('')+'"/>';
+  s+=last.peaks.map(p=>{const on=Math.abs(p.f-last.f)<.6;return`<g data-f="${p.f}" style="cursor:pointer" tabindex="0" role="button" aria-label="Kies ${nl(p.f)} hertz"><circle cx="${X(p.f)}" cy="${Y(p.v)}" r="20" fill="transparent"/><circle cx="${X(p.f)}" cy="${Y(p.v)}" r="${on?8:5}" fill="${on?'var(--green)':'var(--bg)'}" stroke="var(--ink)" stroke-width="2"/>${on?`<text x="${X(p.f)}" y="${Y(p.v)-12}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">${nl(p.f)}</text>`:''}</g>`}).join('')}
+ el.setAttribute('role','group');el.innerHTML=s;
+}
+// Toonhoogte: filteren, terugschalen naar ~2400 Hz, dan een fijne DFT
+function analyse(x,rate,lo,hi,mode){
+ const q=Math.max(1,Math.round(rate/2400)),r=rate/q,L=q*4,h=[];let hs=0;
+ for(let i=-L;i<=L;i++){const c=i/q*.8,v=(i?Math.sin(Math.PI*c)/(Math.PI*c):1)*(.5+.5*Math.cos(Math.PI*i/(L+1)));h.push(v);hs+=v}
+ const y=[];for(let i=L;i<x.length-L;i+=q){let s=0;for(let k=-L;k<=L;k++)s+=x[i+k]*h[k+L];y.push(s/hs)}
+ const n=y.length,mean=y.reduce((a,b)=>a+b,0)/n,up=n*.06;
+ for(let i=0;i<n;i++)y[i]=(y[i]-mean)*(i<up?.5-.5*Math.cos(Math.PI*i/up):.5+.5*Math.cos(Math.PI*(i-up)/(n-up)));
+ const f0=30,df=.5,mag=[];
+ for(let f=f0;f<=600;f+=df){const w=2*Math.PI*f/r,c=2*Math.cos(w);let a=0,b=0;for(let i=0;i<n;i++){const t=y[i]+c*a-b;b=a;a=t}mag.push(Math.sqrt(Math.max(0,a*a+b*b-c*a*b)))}
+ const all=[];for(let i=1;i<mag.length-1;i++)if(mag[i]>mag[i-1]&&mag[i]>=mag[i+1]){const a=mag[i-1],b=mag[i],c=mag[i+1];all.push({f:f0+(i+.5*(a-c)/(a-2*b+c))*df,v:b})}
+ const top=Math.max(...mag),peaks=all.filter(p=>p.v>top*.12).sort((a,b)=>b.v-a.v).slice(0,8);
+ const inb=all.filter(p=>p.f>=lo&&p.f<=hi);if(!inb.length)return null;
+ const m=Math.max(...inb.map(p=>p.v)),med=[...mag].sort((a,b)=>a-b)[mag.length>>1];
+ if(m<top*.06||m<med*3)return{mag,f0,df,peaks,f:0};
+ const best=mode==='center'?inb.filter(p=>p.v>m*.4).sort((a,b)=>a.f-b.f)[0]:inb.find(p=>p.v===m);
+ if(!peaks.includes(best))peaks.push(best);
+ return{mag,f0,df,peaks,f:best.f};
+}
+function hit(x,rate){
+ const[a,b]=band();let r=analyse(x,rate,a,b,S.mode),far=false;if(!r?.f){const q=analyse(x,rate,35,600,S.mode);if(q?.f){r=q;far=true}}if(!r){$('status').textContent='Geen duidelijke toon gehoord. Sla nog eens.';return false}
+ last=r;if(!r.f){$('status').textContent='Geen duidelijke toon in het zoekgebied. Sla nog eens of tik bij Opties op een piek.';last.at={d:S.d,mode:S.mode,lug:S.lug};spec();return false}
+ push();for(const k of S.kits)for(const x of k.drums)if(x.demo){delete x.demo;x.batter=[];if(x===drum()&&S.mode==='batter')S.lug=0}
+ last.at={d:S.d,mode:S.mode,lug:S.lug};put(r.f);
+ if(S.mode!=='center')S.lug=(S.lug+1)%drum().lugs;
+ $('status').textContent=`Gemeten: ${nl(r.f)} Hz${last.at.mode==='center'?'':' bij schroef '+(last.at.lug+1)}.${far?' Dit ligt ver van het doel; klopt het niet, tik dan bij Opties op een andere piek.':''}`;
+ save();draw();return true}
+function put(f){const a=last.at,d=kit()[a.d];if(!d)return;f=+f.toFixed(1);if(a.mode==='center')d.center=f;else if(a.lug<d.lugs){d[a.mode][a.lug]=f}}
+// Microfoon
+let ctx=null,stream=null,big,sml,raf=0,env=0,trig=0,mute=0,seen=0;
+const sess=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}}; // iPhone: ook hoorbaar in de stille stand
+const AC=()=>{if(!stream)sess('playback');ctx??=new(self.AudioContext||self.webkitAudioContext)();if(ctx.state!=='running')ctx.resume().catch(()=>{});return ctx};
+// Safari geeft geluid pas vrij bij loslaten of klikken, niet bij indrukken
+for(const x of ['touchend','pointerup','click'])addEventListener(x,()=>{if(ctx&&ctx.state!=='running')AC()},true);
+function stop(msg){cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());stream=null;sess('playback');$('mic').textContent='Start met luisteren';$('lev').firstChild.style.transform='scaleX(0)';if(msg)$('status').textContent=msg}
+const framed=(()=>{try{return self.top!==self}catch{return true}})();
+function why(e){const n=e?.name||'';
+ if(n==='NotFoundError')return'Geen microfoon gevonden op dit apparaat.';
+ if(n==='NotReadableError'||n==='AbortError')return'De microfoon is bezet. Sluit andere apps die hem gebruiken (bellen, opnemen) en druk opnieuw op Start.';
+ if(n==='geen-api'||!self.isSecureContext)return'Deze weergave geeft geen toegang tot de microfoon. Dat gebeurt als je het HTML-bestand direct opent. Open de app via een https-adres in Chrome of Safari.';
+ if(n==='NotAllowedError'||n==='SecurityError')return framed?'De microfoon is hier geblokkeerd. Net toestemming gegeven? Druk nog eens op Start. Zit je in de Claude-app? Open de link dan in Chrome of Safari.':'De microfoon is geweigerd. Sta hem toe bij de site-instellingen van je browser (tik op het icoon naast het adres) en herlaad de pagina.';
+ return'De microfoon start niet ('+(n||'onbekende fout')+').'}
+async function start(){
+ try{sessionStorage.setItem('mic',Date.now())}catch{}
+ $('mic').disabled=true;$('status').textContent='Microfoon wordt gestart. Geef toestemming als daarom wordt gevraagd.';
+ try{sess('play-and-record');const c=AC();if(!navigator.mediaDevices?.getUserMedia)throw{name:'geen-api'};
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  catch(e){if(!['OverconstrainedError','TypeError'].includes(e?.name))throw e;stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+  c.resume();
+  const src=c.createMediaStreamSource(stream),z=c.createGain();z.gain.value=0;z.connect(c.destination);
+  big=c.createAnalyser();big.fftSize=32768;sml=c.createAnalyser();sml.fftSize=2048;for(const a of [big,sml]){src.connect(a);a.connect(z)}
+  stream.getTracks()[0].onended=()=>stop('De microfoon is gestopt.');
+  env=1;trig=0;seen=c.currentTime;began=performance.now();heard=false;$('mic').textContent='Stop met luisteren';$('status').textContent='De microfoon staat aan. Sla en laat de trom uitklinken.';loop();
+ }catch(e){stop(why(e))}
+ $('mic').disabled=false}
+let began=0,heard=false;
+const sb=new Float32Array(2048),bb=new Float32Array(32768);
+const thr=()=>.12*.62**(S.sens-1);
+function loop(){if(!stream)return;raf=requestAnimationFrame(loop);
+ sml.getFloatTimeDomainData(sb);let l=0;for(const v of sb)l=Math.max(l,Math.abs(v));const t=ctx.currentTime;
+ if(l>1e-5)heard=true;else if(!heard&&performance.now()-began>3000){heard=true;ctx.resume();$('status').textContent='De microfoon staat aan, maar er komt geen geluid binnen. Controleer of hij niet gedempt is en druk op Stop en opnieuw op Start.'}
+ $('lev').firstChild.style.transform=`scaleX(${Math.min(1,Math.sqrt(l))})`;
+ if(trig){if(t-trig>.56){big.getFloatTimeDomainData(bb);trig=0;env=l;hit(bb.slice(-Math.round(ctx.sampleRate*.5)),ctx.sampleRate)}return}
+ if(t-seen>.4&&t>mute&&l>thr()&&l>env*2.5)trig=t;
+ env+=(l-env)*.15}
+$('mic').onclick=()=>stream?stop('De microfoon staat uit.'):start();
+$('tone').onclick=()=>{const c=AC(),t=c.currentTime,f=target();mute=t+2.2;[[1,.5],[2,.22],[3,.1]].forEach(([k,g])=>{const o=c.createOscillator(),a=c.createGain();o.frequency.value=f*k;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+.02);a.gain.exponentialRampToValueAtTime(.001,t+1.8);o.connect(a).connect(c.destination);o.start(t);o.stop(t+1.9)});$('status').textContent=`Doeltoon: ${note(f)}, ${nl(f)} Hz.`};
+// Bediening
+$('help').onclick=()=>$('hd').showModal();$('hx').onclick=()=>$('hd').close();$('hd').onclick=e=>{if(e.target===$('hd'))$('hd').close()};
+const act=fn=>{$('snack').hidden=true;push();fn();save();draw()};
+const keyclick=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}};
+$('head').onkeydown=$('spec').onkeydown=keyclick;
+$('head').onclick=e=>{const g=e.target.closest('.lug');if(g){S.lug=+g.dataset.l;save();draw()}};
+$('spec').onclick=e=>{const g=e.target.closest('[data-f]');if(g&&last?.at)act(()=>{last.f=+g.dataset.f;put(last.f)})};
+$('drums').onclick=e=>{const b=e.target.closest('button');if(b){S.d=+b.dataset.i;S.lug=0;last=null;save();draw()}};
+$('modes').onclick=e=>{const b=e.target.closest('button');if(b){S.mode=b.dataset.m;S.lug=0;last=null;save();draw()}};
+$('rAvg').onclick=()=>act(()=>S.ref='avg');$('rTgt').onclick=()=>act(()=>S.ref='tgt');
+$('wide').onclick=()=>{S.wide=!S.wide;save();draw()};
+$('sens').oninput=e=>{S.sens=+e.target.value;save()};
+$('undo').onclick=()=>{if(hist.length){S=JSON.parse(hist.pop());last=null;open=-1;save();draw()}};
+$('clear').onclick=()=>act(()=>{if(S.mode==='center')drum().center=null;else drum()[S.mode]=[];if(S.mode==='batter')delete drum().demo;S.lug=0;last=null});
+const num=(id,k)=>$(id).onchange=e=>{const v=+e.target.value;if(v>=+e.target.min&&v<=+e.target.max)act(()=>drum()[k]=v);else draw()};
+num('fSize','size');num('fHz','f');num('tHz','f');
+$('fName').onchange=e=>{const v=e.target.value.trim();if(v)act(()=>drum().name=v);e.target.value=drum().name};
+$('fType').onchange=e=>act(()=>drum().type=e.target.value);$('tBal').onchange=$('fBal').onchange=e=>act(()=>drum().bal=e.target.value);
+$('fLugs').onchange=e=>act(()=>{const d=drum();d.lugs=+e.target.value;d.batter=[];d.reso=[];S.lug=0;last=null});
+$('tNote').innerHTML=$('fNote').innerHTML=Array.from({length:44},(_,i)=>i+24).map(m=>`<option value="${m}">${note(hz(m))} (${nl(hz(m))} Hz)</option>`).join('');
+$('tNote').onchange=$('fNote').onchange=e=>act(()=>drum().f=+hz(+e.target.value).toFixed(1));
+const fresh=()=>{S.lug=0;last=null};
+$('add').onclick=()=>{act(()=>{kit().push(D('Nieuwe tom','tom',13,6,46));S.d=kit().length-1;fresh();open=S.d});$('fName').focus();$('fName').select()};
+let st=0;const snack=t=>{$('snack').firstChild.textContent=t;$('snack').hidden=false;clearTimeout(st);st=setTimeout(()=>$('snack').hidden=true,7000)};
+$('snack').lastChild.onclick=()=>{$('snack').hidden=true;$('undo').click()};
+$('del').onclick=()=>{const n=drum().name;act(()=>{kit().splice(S.d,1);S.d=Math.max(0,S.d-1);open=-1;fresh()});snack(n+' verwijderd')};
+// Slepen: de rij volgt je vinger, de andere schuiven opzij
+const reorder=(a,b)=>act(()=>{const k=kit(),cur=k[S.d];k.splice(b,0,...k.splice(a,1));S.d=k.indexOf(cur);last=null});
+let dr=null;const L=$('list');
+const dragMove=()=>{if(!dr)return;const y=dr.y+scrollY,mid=Math.min(Math.max(y,dr.m[0]-20),dr.m.at(-1)+20);let to=dr.a;dr.m.forEach((m,i)=>{if(i<dr.a&&mid<m)to=Math.min(to,i);if(i>dr.a&&mid>m)to=i});dr.to=to;
+ [...L.children].forEach((li,i)=>{li.style.transform=i===dr.a?`translateY(${mid-dr.m[dr.a]}px)`:`translateY(${i>dr.a&&i<=to?-dr.h:i<dr.a&&i>=to?dr.h:0}px)`})};
+const dragTick=()=>{if(!dr)return;const v=dr.y<70?-8:dr.y>innerHeight-70?8:0;if(v){scrollBy(0,v);dragMove()}dr.raf=requestAnimationFrame(dragTick)};
+const dragEnd=ok=>{if(!dr)return;const{a,to,raf}=dr;cancelAnimationFrame(raf);dr=null;L.classList.remove('drag');for(const li of L.children){li.style.transform='';li.classList.remove('up')}if(ok&&to!==a)reorder(a,to)};
+L.onpointerdown=e=>{const g=e.target.closest('.grip');if(!g||dr||e.button)return;e.preventDefault();if(open>=0){open=-1;draw()}const li=g.parentNode,q=[...L.children].map(x=>x.getBoundingClientRect());
+ dr={a:[...L.children].indexOf(li),m:q.map(x=>x.top+x.height/2+scrollY),h:q[0].height+8,y:e.clientY,id:e.pointerId};dr.to=dr.a;L.classList.add('drag');li.classList.add('up');g.setPointerCapture(e.pointerId);dragMove();dragTick()};
+L.onpointermove=e=>{if(dr?.id===e.pointerId){dr.y=e.clientY;dragMove()}};
+L.onpointerup=e=>{if(dr?.id===e.pointerId)dragEnd(true)};L.onpointercancel=e=>{if(dr?.id===e.pointerId)dragEnd(false)};
+L.oncontextmenu=e=>{if(e.target.closest('.grip'))e.preventDefault()};
+L.onkeydown=e=>{const g=e.target.closest('.grip'),n={ArrowUp:-1,ArrowDown:1}[e.key];if(!g||!n)return;e.preventDefault();const a=[...L.children].indexOf(g.parentNode),b=a+n;if(b<0||b>=kit().length)return;open=-1;reorder(a,b);L.children[b].querySelector('.grip').focus()};
+// Blad onderaan met keuzes: [tekst, uitleg, actie, {on, danger, off}]
+let shI=[];const sheet=(t,items)=>{shI=items;$('shT').textContent=t;$('shL').replaceChildren(...items.map(([a,b,,o={}])=>{const x=document.createElement('button'),d=document.createElement('span');d.textContent=a;if(b){const m=document.createElement('small');m.textContent=b;d.append(m)}x.append(d);if(o.danger)x.className='danger';x.disabled=!!o.off;if(o.on){x.setAttribute('aria-current','true');x.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4.500 4.500L19 7"/></svg>')}return x}));$('sh').showModal()};
+$('shL').onclick=e=>{const b=e.target.closest('button');if(b){const f=shI[[...$('shL').children].indexOf(b)][2];$('sh').close();f()}};$('shX').onclick=()=>$('sh').close();$('sh').onclick=e=>{if(e.target===$('sh'))$('sh').close()};
+const setKit=i=>{hush();S.k=i;S.d=0;open=-1;fresh();save();draw()};
+$('kswitch').onclick=()=>sheet('Kies je drumstel',[...S.kits.map((k,i)=>[k.name,sum(k),()=>setKit(i),{on:i===S.k}]),['Drumstellen beheren','',()=>nav('drumstellen')]]);
+// Drumstellen
+const uniq=n=>{let x=n,i=2;while(S.kits.some(k=>k.name===x))x=n+' '+i++;return x};
+const addKit=(name,drums)=>act(()=>{S.kits.push({name:uniq(name),drums});S.k=S.kits.length-1;S.d=0;open=-1;fresh()});
+$('newKit').onclick=()=>{const p=(n,k)=>()=>addKit(n,k());sheet('Nieuw drumstel',[['Zelf samenstellen','Begin met één tom',p('Mijn drumstel',()=>[D('Tom 12"','tom',12,6,47)])],...[['Fusion','fusion'],['Rock','rock'],['Jazz','jazz']].map(([n,k])=>[n,sum({drums:P[k]()}),p(n,P[k])])])};
+$('kMore').onclick=()=>sheet(S.kits[S.k].name,[['Kopiëren','Maak een tweede drumstel met dezelfde trommels',()=>addKit(S.kits[S.k].name,JSON.parse(JSON.stringify(kit())))],
+ ['Verwijderen',S.kits.length<2?'Je hebt minstens één drumstel nodig':'',()=>{const n=S.kits[S.k].name;act(()=>{S.kits.splice(S.k,1);S.k=Math.max(0,S.k-1);S.d=0;open=-1;fresh()});snack(n+' verwijderd')},{danger:true,off:S.kits.length<2}]]);
+$('kName').onchange=e=>{const v=e.target.value.trim();if(v)act(()=>S.kits[S.k].name=v);else draw()};
+$('kits').onclick=e=>{const b=e.target.closest('.row');if(b)setKit([...$('kits').children].indexOf(b.parentNode))};
+$('list').onclick=e=>{const b=e.target.closest('.row');if(b){const i=[...$('list').children].indexOf(b.parentNode);open=open===i?-1:i;S.d=i;fresh();save();draw()}};
+// Toetsen
+let mt=0,dOn=-1;const held=new Map();let bus=null,wave=null;
+function voice(f){ // boventonen houden lage tonen hoorbaar op kleine luidsprekers
+ const c=AC();if(!bus){bus=c.createDynamicsCompressor();const g=c.createGain();g.gain.value=.7;bus.connect(g);g.connect(c.destination);const h=[0,1,.6,.4,.24,.15,.09,.05,.03];wave=c.createPeriodicWave(new Float32Array(h.length),new Float32Array(h))}
+ const t=c.currentTime,o=c.createOscillator(),g=c.createGain(),l=c.createBiquadFilter(),hold=S.snd==='hold';if(hold)o.type='sine';else o.setPeriodicWave(wave);o.frequency.value=f;l.type='lowpass';l.frequency.setValueAtTime(hold?8000:3200,t);if(!hold)l.frequency.exponentialRampToValueAtTime(500,t+1.2);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(hold?.6:.45,t+(hold?.04:.006));if(!hold)g.gain.exponentialRampToValueAtTime(.0006,t+3.5);
+ o.connect(l);l.connect(g);g.connect(bus);o.start();if(!hold)o.stop(t+3.6);
+ return()=>{const n=c.currentTime;if(g.gain.cancelAndHoldAtTime)g.gain.cancelAndHoldAtTime(n);else{const v=g.gain.value;g.gain.cancelScheduledValues(n);g.gain.setValueAtTime(v,n)}g.gain.setTargetAtTime(0,n,hold?.06:.12);try{o.stop(n+.9)}catch{}}}
+const lit=()=>{const on=new Set([...held.values()].map(v=>v.el));document.querySelectorAll('#keys button,#pDrums button').forEach(b=>b.classList.toggle('on',on.has(b)))};
+const off=id=>{const v=held.get(id);if(v){held.delete(id);v.stop();lit()}};
+const hush=()=>{for(const id of [...held.keys()])off(id)};
+const press=(id,el,f,txt)=>{if(held.get(id)?.el===el)return;off(id);held.set(id,{el,stop:voice(f)});lit();$('pNow').textContent=txt;clearTimeout(mt);mt=setTimeout(()=>{if(ctx.state!=='running'&&!$('vP').hidden)$('pNow').textContent='Het geluid is nog geblokkeerd. Tik nog eens op een trom.'},900)};
+const pf=d=>d.f*ratio(d,S.pm||'center'),BL=[1,3,6,8,10],big2=matchMedia('(min-width:700px)');
+function piano(){if($('vP').hidden)return;const o=S.oct??3,n=big2.matches?15:8,ds=kit(),marks={};ds.forEach(d=>{const m=Math.round(midi(pf(d)));(marks[m]??=[]).push(d.name)});
+ document.querySelectorAll('#pMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===(S.pm||'center')));document.querySelectorAll('#pSnd button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===(S.snd||'piano')));
+ $('pDrums').replaceChildren(...ds.map((d,i)=>{const b=document.createElement('button'),u=document.createElement('span');b.dataset.i=i;b.textContent=d.name;u.textContent=`${note(pf(d))}, ${nl(pf(d))} Hz`;b.append(u);return b}));
+ let w=0,h='';for(let m=12*(o+1);w<n;m++){const b=BL.includes(m%12),dot=marks[m]?'<i></i>':'';
+  h+=b?`<button class="b" data-m="${m}" style="left:${(w-.31)*100/n}%;width:${62/n}%" aria-label="${note(hz(m))}">${dot}</button>`:`<button class="w" data-m="${m}" aria-label="${note(hz(m))}">${dot}${note(hz(m))}</button>`;if(!b)w++}
+ $('keys').innerHTML=h;for(const b of $('keys').children)if(marks[b.dataset.m])b.setAttribute('aria-label',note(hz(+b.dataset.m))+', doel van '+marks[b.dataset.m].join(' en '));
+ $('oct').textContent=`${note(hz(12*(o+1)))} tot ${note(hz(12*(o+1)+(n===15?24:12)))}`;$('octD').disabled=o<=1;$('octU').disabled=o>=5}
+const keyOn=(id,b)=>{const m=+b.dataset.m,n=kit().filter(d=>Math.round(midi(pf(d)))===m).map(d=>d.name);press(id,b,hz(m),`${note(hz(m))}, ${nl(hz(m))} Hz${n.length?': '+n.join(' en '):''}`)};
+const K=$('keys');
+K.onpointerdown=e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();try{b.releasePointerCapture(e.pointerId)}catch{}keyOn(e.pointerId,b)};
+K.onpointermove=e=>{if(!held.has(e.pointerId))return;const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('#keys button');if(b)keyOn(e.pointerId,b)};
+for(const x of ['pointerup','pointercancel'])addEventListener(x,e=>off(e.pointerId));
+K.oncontextmenu=e=>e.preventDefault();
+K.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&!e.repeat){e.preventDefault();keyOn('k',e.target)}};
+// Computertoetsenbord: A tot K zijn de witte toetsen
+const PC='awsedftgyhujk';
+addEventListener('keydown',e=>{if($('vP').hidden||e.repeat||e.ctrlKey||e.metaKey||e.altKey||$('hd').open)return;const i=PC.indexOf(e.key.toLowerCase());if(i>=0){const b=K.querySelector(`[data-m="${12*((S.oct??3)+1)+i}"]`);if(b)keyOn('c'+i,b)}});
+addEventListener('keyup',e=>{off('k');const i=PC.indexOf(e.key.toLowerCase());if(i>=0)off('c'+i)});
+addEventListener('blur',()=>hush());document.addEventListener('visibilitychange',()=>document.hidden&&hush());
+$('pDrums').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,d=kit()[i],f=pf(d),again=held.has('d')&&dOn===i;off('d');if(again&&S.snd==='hold'){$('pNow').textContent=d.name+' gestopt';return}dOn=i;const o=Math.min(5,Math.max(1,Math.floor(Math.round(midi(f))/12)-1));if(o!==(S.oct??3)){S.oct=o;save();piano()}
+ const el=$('pDrums').children[i];press('d',el,f,`${d.name}: ${note(f)}, ${nl(f)} Hz`);const v=held.get('d');if(S.snd!=='hold')setTimeout(()=>{if(held.get('d')===v)off('d')},2500)};
+const setP=(k,v)=>{hush();S[k]=v;save();piano()};
+$('pMode').onclick=e=>{const b=e.target.closest('button');if(b)setP('pm',b.dataset.p)};$('pSnd').onclick=e=>{const b=e.target.closest('button');if(b)setP('snd',b.dataset.s)};
+$('octD').onclick=()=>setP('oct',(S.oct??3)-1);$('octU').onclick=()=>setP('oct',(S.oct??3)+1);big2.onchange=()=>{hush();piano()};
+// Schermen
+const show=()=>{dragEnd(false);$('snack').hidden=true;const v={'#drumstellen':'K','#stemmen':'T','#toetsen':'P'}[location.hash]||'H';if(v!=='T'&&stream)stop('De microfoon staat uit.');if(v!=='P')hush();for(const x of 'HTKP')$('v'+x).hidden=x!==v;$('top').hidden=v==='H';$('drums').hidden=v!=='T';$('kswitch').hidden=v==='K';$('opt').open=S.opt!==false;draw()};
+const nav=h=>{if(h==='toetsen')$('pNow').textContent='Tik op een trom of toets.';location.hash=h;scrollTo(0,0)};
+$('goT').onclick=$('go').onclick=()=>nav('stemmen');$('goK').onclick=()=>nav('drumstellen');$('goP').onclick=()=>{AC();nav('toetsen')};$('home').onclick=()=>nav('start');$('opt').ontoggle=()=>{S.opt=$('opt').open;save()};addEventListener('hashchange',show);
+const boot=d=>{if(!d?.kit&&!d?.kits)try{d=JSON.parse(localStorage.getItem(KEY))}catch{}load(d);try{if(!location.hash&&Date.now()-sessionStorage.getItem('mic')<60000)location.hash='stemmen'}catch{}show()};
+show();self.claude?.hot?.ready?self.claude.hot.ready(boot):boot();
+const ro=new ResizeObserver(spec);ro.observe($('spec').parentElement);
+}
+</script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
