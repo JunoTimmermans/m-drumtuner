@@ -1,5 +1,5 @@
 // Bewaart de app voor gebruik zonder internet; online wordt altijd eerst de nieuwste versie gehaald
-const C='mdt-acb4b0423c',F=['./','font.woff2','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+const C='mdt-d9ef93e2e5',F=['./','font.woff2','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('mdt-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;

@@ -285,10 +285,11 @@ function put(f){const a=last.at,d=kit()[a.d];if(!d)return;f=+f.toFixed(1);if(a.m
 // Microfoon
 let ctx=null,stream=null,big,sml,raf=0,env=0,trig=0,mute=0,seen=0;
 const sess=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}}; // iPhone: ook hoorbaar in de stille stand
-const AC=()=>{if(!stream)sess('playback');ctx??=new(self.AudioContext||self.webkitAudioContext)();if(ctx.state!=='running')ctx.resume().catch(()=>{});return ctx};
+let rec=false; // true zolang de microfoon nodig is: in de stand 'playback' weigert Safari de opname
+const AC=()=>{sess(rec?'play-and-record':'playback');ctx??=new(self.AudioContext||self.webkitAudioContext)();if(ctx.state!=='running')ctx.resume().catch(()=>{});return ctx};
 // Safari geeft geluid pas vrij bij loslaten of klikken, niet bij indrukken
 for(const x of ['touchend','pointerup','click'])addEventListener(x,()=>{if(ctx&&ctx.state!=='running')AC()},true);
-function stop(msg){cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());stream=null;sess('playback');$('mic').textContent='Start met luisteren';$('lev').firstChild.style.transform='scaleX(0)';if(msg)$('status').textContent=msg}
+function stop(msg){cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());stream=null;rec=false;sess('playback');$('mic').textContent='Start met luisteren';$('lev').firstChild.style.transform='scaleX(0)';if(msg)$('status').textContent=msg}
 const framed=(()=>{try{return self.top!==self}catch{return true}})();
 function why(e){const n=e?.name||'';
  if(n==='NotFoundError')return'Geen microfoon gevonden op dit apparaat.';
@@ -296,12 +297,13 @@ function why(e){const n=e?.name||'';
  if(n==='geen-api'||!self.isSecureContext)return'Deze weergave geeft geen toegang tot de microfoon. Dat gebeurt als je het HTML-bestand direct opent. Open de app via een https-adres in Chrome of Safari.';
  if(n==='NotAllowedError'||n==='SecurityError')return framed?'De microfoon is hier geblokkeerd. Net toestemming gegeven? Druk nog eens op Start. Zit je in de Claude-app? Open de link dan in Chrome of Safari.':'De microfoon is geweigerd. Sta hem toe bij de site-instellingen van je browser (tik op het icoon naast het adres) en herlaad de pagina.';
  return'De microfoon start niet ('+(n||'onbekende fout')+').'}
+const RAW={echoCancellation:false,noiseSuppression:false,autoGainControl:false};
 async function start(){
  try{sessionStorage.setItem('mic',Date.now())}catch{}
  $('mic').disabled=true;$('status').textContent='Microfoon wordt gestart. Geef toestemming als daarom wordt gevraagd.';
- try{sess('play-and-record');const c=AC();if(!navigator.mediaDevices?.getUserMedia)throw{name:'geen-api'};
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
-  catch(e){if(!['OverconstrainedError','TypeError'].includes(e?.name))throw e;stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+ try{rec=true;const c=AC();if(!navigator.mediaDevices?.getUserMedia)throw{name:'geen-api'};
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:RAW})}
+  catch(e){const inv=e?.name==='InvalidStateError';if(!inv&&!['OverconstrainedError','TypeError'].includes(e?.name))throw e;if(inv)sess('auto');stream=await navigator.mediaDevices.getUserMedia({audio:inv?RAW:true})}
   c.resume();
   const src=c.createMediaStreamSource(stream),z=c.createGain();z.gain.value=0;z.connect(c.destination);
   big=c.createAnalyser();big.fftSize=32768;sml=c.createAnalyser();sml.fftSize=2048;for(const a of [big,sml]){src.connect(a);a.connect(z)}
